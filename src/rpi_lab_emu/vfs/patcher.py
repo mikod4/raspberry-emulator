@@ -275,7 +275,7 @@ def _scandir(path="."):
 # ------------------------------------------------------------ commands
 _MODPROBE = re.compile(r"^\s*(sudo\s+)?modprobe\s+(w1[-_]gpio|w1[-_]therm)(\s+[^;&|]*)?"
                        r"(\s*>\s*/dev/null)?(\s*2>&1)?\s*$")
-_ECHO = re.compile(r"^\s*(sudo\s+)?echo\s+(\S+)\s*>\s*(/sys/bus/w1/\S+)\s*$")
+_ECHO = re.compile(r"^\s*(sudo\s+)?echo\s+(\S+)\s*>\s*((?:[A-Za-z]:)?[\\/]sys[\\/]bus[\\/]w1[\\/]\S+)\s*$")
 
 
 def _intercept_cmd(cmd):
@@ -345,6 +345,27 @@ def install(board):
     os.system = _system
     for name in ("run", "call", "check_call", "check_output"):
         _wrap_sub(name)
+    # Python 3.13+: glob (and pathlib.Path.glob) copy os.path.lexists into _StringGlobber at import
+    import glob as _glob
+    sg = getattr(_glob, "_StringGlobber", None)
+    if sg is not None and "lexists" in sg.__dict__:
+        _orig["globber_lexists"] = sg.__dict__["lexists"]
+        sg.lexists = staticmethod(_lexists)
+    # virtual paths found by glob keep the Pi's "/" separators (Windows joins with "\\")
+    _orig["glob"], _orig["iglob"] = _glob.glob, _glob.iglob
+
+    def _fix(p):
+        if isinstance(p, str) and "\\" in p and _norm(p) is not None and _vfs and _vfs.is_virtual(_norm(p)):
+            return _norm(p)
+        return p
+
+    def glob_(*a, **k):
+        return [_fix(p) for p in _orig["glob"](*a, **k)]
+
+    def iglob_(*a, **k):
+        return (_fix(p) for p in _orig["iglob"](*a, **k))
+
+    _glob.glob, _glob.iglob = glob_, iglob_
     # pathlib on Python 3.10 copies these functions into its accessor class at import time
     import pathlib
     acc = getattr(pathlib, "_NormalAccessor", None)
@@ -367,6 +388,11 @@ def uninstall():
     os.path.isdir, os.path.isfile = _orig["isdir"], _orig["isfile"]
     for name in ("run", "call", "check_call", "check_output"):
         setattr(subprocess, name, _orig["sub_" + name])
+    import glob as _glob
+    if "globber_lexists" in _orig:
+        _glob._StringGlobber.lexists = _orig["globber_lexists"]
+    if "glob" in _orig:
+        _glob.glob, _glob.iglob = _orig["glob"], _orig["iglob"]
     import pathlib
     for key in [k for k in _orig if k.startswith("acc_")]:
         setattr(pathlib._NormalAccessor, key[4:], _orig[key])

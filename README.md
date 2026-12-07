@@ -19,7 +19,7 @@ RFID cards on the reader.
 ## Install
 
 ```bash
-git clone <this repository> && cd raspberry-emulator
+git clone https://github.com/mikod4/raspberry-emulator.git && cd raspberry-emulator
 python3 -m venv .venv && source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -e . && pip install --no-deps -r requirements-labs.txt
 ```

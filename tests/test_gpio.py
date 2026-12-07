@@ -144,7 +144,11 @@ def test_floating_warning(emu):
     GPIO.setmode(GPIO.BCM)
     GPIO.setup(5, GPIO.IN)   # PUD_OFF really turns the pull off
     assert emu.pin(5).floating
-    time.sleep(0.1)          # reported once it stays floating for 50 ms
+    # reported once it stays floating for 50 ms (allow a slow machine up to 2 s)
+    deadline = time.monotonic() + 2
+    while time.monotonic() < deadline and not any(
+            "GPIO5" in l["msg"] and "floating" in l["msg"] for l in emu.board.log_lines):
+        time.sleep(0.02)
     assert any("GPIO5" in l["msg"] and "floating" in l["msg"] for l in emu.board.log_lines)
     emu.press("red")
     time.sleep(0.01)

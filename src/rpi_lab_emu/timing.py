@@ -45,8 +45,8 @@ class Scheduler:
                     return
                 when, _, fn, args = self._heap[0]
                 now = time.monotonic()
-                if when - now > 0.002:
-                    self._cv.wait(when - now - 0.001)
+                if when - now > 0.001:
+                    self._cv.wait(when - now - 0.0005)
                     continue
                 if when > now:
                     pass  # fall through to a short spin outside the lock

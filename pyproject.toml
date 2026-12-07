@@ -20,10 +20,9 @@ dependencies = [
 ]
 
 [project.urls]
-# adjust if the GitHub repository gets another name
-Homepage = "https://github.com/mikod4/rpi-lab-emulator"
-Issues = "https://github.com/mikod4/rpi-lab-emulator/issues"
-Changelog = "https://github.com/mikod4/rpi-lab-emulator/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/mikod4/raspberry-emulator"
+Issues = "https://github.com/mikod4/raspberry-emulator/issues"
+Changelog = "https://github.com/mikod4/raspberry-emulator/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 # Real, unmodified third-party device libraries that run on top of the shims.

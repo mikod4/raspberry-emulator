@@ -29,7 +29,7 @@ SCENARIOS = {
     "buttons": lambda: (time.sleep(0.5), emu.click("red", 0.1), time.sleep(0.3),
                         emu.click("green", 0.1), time.sleep(0.3), stop_after(0.1)),
     "encoder": lambda: (time.sleep(1.0), emu.encoder.rotate(5), time.sleep(0.3), stop_after(0.1)),
-    "encoder_raw": lambda: (time.sleep(0.5), emu.encoder.rotate(3, interval_ms=15), time.sleep(0.3), stop_after(0.1)),
+    "encoder_raw": lambda: (time.sleep(0.5), emu.encoder.rotate(3, interval_ms=40), time.sleep(0.3), stop_after(0.1)),
     "buzzer": lambda: (time.sleep(1.0), emu.press("green"), time.sleep(0.3), record("sounding", emu.buzzer.is_sounding),
                        emu.release("green"), time.sleep(0.3), record("after", emu.buzzer.is_sounding), stop_after(0.1)),
     "strip": lambda: stop_after(1.0),

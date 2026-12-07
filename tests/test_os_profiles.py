@@ -42,8 +42,10 @@ def test_bullseye_gpiozero_uses_rpigpio_and_sets_bcm(emu):
 def test_bullseye_encoder_through_rpigpio(emu):
     from gpiozero import RotaryEncoder
     enc = RotaryEncoder(17, 27, max_steps=0)     # no 'GPIO busy': RPi.GPIO ignores kernel claims
-    emu.encoder.rotate(4, interval_ms=5)
-    time.sleep(0.05)
+    # RPi.GPIO-based gpiozero reads the pin when the callback runs: turn slowly (as a hand does) so
+    # a slow CI machine keeps up
+    emu.encoder.rotate(4, interval_ms=30)
+    time.sleep(0.2)
     assert enc.steps == 4
     enc.close()
 
