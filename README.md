@@ -95,7 +95,7 @@ Tests: `pip install -e ".[test]" && pytest -q`.
 
 ## License
 
-[MIT](LICENSE) © 2026 mikod4. Bundled third-party code keeps its own notices:
+[MIT](LICENSE) © 2026 Mikołaj Domaradzki. Bundled third-party code keeps its own notices:
 `src/rpi_lab_emu/shims/RPi/GPIO/LICENCE-RPi.GPIO.txt` (RPi.GPIO, MIT) and the Waveshare OLED driver in
 `examples/vendor/` (MIT-style, notice in the file headers).
 
