@@ -336,9 +336,15 @@ def syntax_line(src, err_line):
         tree = ast.parse(src)
     except SyntaxError:
         return err_line
-    starts = [n.lineno for n in ast.walk(tree) if isinstance(n, ast.stmt)
-              and getattr(n, "end_lineno", None) == err_line]
-    return min(starts) if starts else err_line
+    stmts = [n for n in ast.walk(tree) if isinstance(n, ast.stmt)]
+    containing = [n.lineno for n in stmts if n.lineno <= err_line <= (n.end_lineno or n.lineno)]
+    if containing:
+        return min(containing)                   # the outermost statement around the reported line
+    before = [n for n in stmts if (n.end_lineno or n.lineno) < err_line]
+    if before:                                   # reported past the construct (e.g. at end of file)
+        last = max(n.end_lineno or n.lineno for n in before)
+        return min(n.lineno for n in before if (n.end_lineno or n.lineno) == last)
+    return err_line
 
 
 def _python_version_check(src, path, board, v):
@@ -637,7 +643,16 @@ def check(script, args=(), config_path=None, overrides=(), scenario=None, timeou
                              "(pip / apt), or it is a Pi-only library the emulator does not provide.")
     busy = [f for f in dyn["findings"] if f.get("key") == "busyloop"]
     loops = [f for f in static if f.get("key") == "busyloop-static"]
-    if busy and loops:                      # measured 100% CPU: point at the loop(s) without sleep
+    cpu = dyn.get("cpu")
+    if not busy and loops and cpu is not None and cpu > 0.3 and dyn.get("duration", 0) > 1.0:
+        # on a loaded machine a busy loop gets only part of a core: with a 'while True' loop
+        # without sleep in the source, a third of a core is enough evidence
+        busy = [finding("warning", "cpu",
+                        f"the program used {cpu * 100:.0f}% of a CPU core on this (loaded) machine, in a loop "
+                        f"without sleep(): a busy loop. On the Pi it takes a whole core; add time.sleep() "
+                        f"or use events/callbacks.", key="busyloop")]
+        dyn["findings"].extend(busy)
+    if busy and loops:                      # measured high CPU: point at the loop(s) without sleep
         busy[0]["where"] = loops[0]["where"]
         static = [f for f in static if f.get("key") != "busyloop-static"]
     report["findings"] = _merge(static + dyn["findings"])

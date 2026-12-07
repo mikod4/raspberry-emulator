@@ -45,16 +45,19 @@ class Scheduler:
                     return
                 when, _, fn, args = self._heap[0]
                 now = time.monotonic()
-                if when - now > 0.001:
-                    self._cv.wait(when - now - 0.0005)
+                if when - now > 0.02:
+                    self._cv.wait(when - now - 0.015)   # coarse wait; new earlier items wake it
                     continue
                 if when > now:
-                    pass  # fall through to a short spin outside the lock
+                    pass  # fall through to a precise wait outside the lock
                 else:
                     heapq.heappop(self._heap)
                     item = (fn, args)
                     when = None
             if when is not None:
+                rest = when - time.monotonic()
+                if rest > 0.0006:
+                    time.sleep(rest - 0.0005)        # time.sleep is high-resolution (also Windows 3.11+)
                 while time.monotonic() < when:
                     time.sleep(0)
                 continue

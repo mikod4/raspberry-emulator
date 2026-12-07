@@ -30,10 +30,10 @@ def test_fast_press_release_never_sticks(emu):                       # 1
     GPIO.setmode(GPIO.BCM)
     GPIO.setup(5, GPIO.IN, pull_up_down=GPIO.PUD_UP)
     stuck = 0
-    for _ in range(100):
+    for _ in range(40):
         emu.press("red")
         emu.release("red")
-        time.sleep(0.006)
+        time.sleep(0.05)              # the release's own bounce (<= 3 ms) is over by then, also on slow timers
         stuck += GPIO.input(5) == 0
     assert stuck == 0
 

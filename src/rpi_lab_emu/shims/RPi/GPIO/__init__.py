@@ -46,6 +46,8 @@ _edge = {}          # gpio -> _Edge
 _pwms = {}          # gpio -> PWM
 _events = _queue.Queue()
 _thread = None
+from rpi_lab_emu.board import register_event_sink as _register_sink  # noqa: E402
+_register_sink(lambda: _events.unfinished_tasks)
 
 
 def _i(v):
@@ -319,21 +321,28 @@ _event_occurred = [False] * 54
 def _poll_thread():
     while True:
         g, ts = _events.get()
-        if g is None:
-            continue
-        with _lock:
-            if _edge.get(g.gpio) is not g or not g.thread_added:
-                continue
-            ok = g.debounce_ok(ts)
-            if ok:
-                _event_occurred[g.gpio] = True
-            callbacks = list(g.callbacks)
+        try:
+            _handle_event(g, ts)
+        finally:
+            _events.task_done()
+
+
+def _handle_event(g, ts):
+    if g is None:
+        return
+    with _lock:
+        if _edge.get(g.gpio) is not g or not g.thread_added:
+            return
+        ok = g.debounce_ok(ts)
         if ok:
-            for cb in callbacks:
-                try:
-                    cb(_chan_from_gpio(g.gpio))
-                except BaseException:
-                    _get_board().callback_error("callback thread")
+            _event_occurred[g.gpio] = True
+        callbacks = list(g.callbacks)
+    if ok:
+        for cb in callbacks:
+            try:
+                cb(_chan_from_gpio(g.gpio))
+            except BaseException:
+                _get_board().callback_error("callback thread")
 
 
 def _ensure_thread():

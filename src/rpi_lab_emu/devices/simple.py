@@ -107,6 +107,7 @@ class Encoder(Device):
     def _apply(self, a, b):
         self.board.set_contact(int(self.p("a")), self.name, a)
         self.board.set_contact(int(self.p("b")), self.name, b)
+        self.board.wait_events_idle(0.1)
 
     def rotate(self, detents, interval_ms=None, wait=False):
         """Turn by +N (clockwise) or -N detents. Edges are scheduled in real time."""

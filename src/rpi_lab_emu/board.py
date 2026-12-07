@@ -258,6 +258,23 @@ class Board:
         self._closed = True
         self.scheduler.stop()
 
+    def wait_events_idle(self, timeout=0.1):
+        """Wait (up to `timeout`) until the program's GPIO callbacks have handled every edge so far.
+
+        A real contact changes at its own pace while the Pi's callback thread keeps up; on a busy
+        laptop or CI machine the emulator's callback threads can fall behind, and a program that
+        reads the pins inside a callback would then see later edges early. Waiting here keeps the
+        edges of a burst (an encoder turn) in step with the program."""
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            try:
+                if not any(fn() for fn in list(EVENT_SINKS)):
+                    return True
+            except Exception:
+                return True
+            time.sleep(0.0002)
+        return False
+
     def _float_loop(self):
         while not getattr(self, "_closed", False):
             time.sleep(0.12)
@@ -358,6 +375,16 @@ class Board:
         with self.lock:
             pins = [ln.snapshot() for ln in self.lines[:28]]
         return {"pins": pins, "devices": {name: d.snapshot() for name, d in self.devices.items()}}
+
+
+# Libraries that deliver GPIO events from their own thread (RPi.GPIO, gpiozero, lgpio) register a
+# callable returning how many events they still have to process.
+EVENT_SINKS = []
+
+
+def register_event_sink(fn):
+    if fn not in EVENT_SINKS:
+        EVENT_SINKS.append(fn)
 
 
 _board = None

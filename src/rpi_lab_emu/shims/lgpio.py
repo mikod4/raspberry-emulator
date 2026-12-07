@@ -211,6 +211,8 @@ _alerts = {}          # gpio -> (edges, listener)
 _callbacks = []       # [_callback]
 _events = _queue.Queue()
 _thread = []
+from rpi_lab_emu.board import register_event_sink as _register_sink  # noqa: E402
+_register_sink(lambda: _events.unfinished_tasks)
 
 
 @_guard
@@ -266,6 +268,14 @@ def _emit(gpio, level, ts, edges):
 def _dispatch():
     while True:
         gpio, level, tick = _events.get()
+        try:
+            _deliver(gpio, level, tick)
+        finally:
+            _events.task_done()
+
+
+def _deliver(gpio, level, tick):
+    if True:
         for cb in list(_callbacks):
             if cb._gpio == gpio and (cb._edge == BOTH_EDGES or (cb._edge == RISING_EDGE and level) or
                                      (cb._edge == FALLING_EDGE and not level)):

@@ -323,6 +323,31 @@ def _wrap_sub(name):
     setattr(subprocess, name, wrapper)
 
 
+def _rebind_cached(*mods):
+    import importlib
+    swap = {}
+    for name in ("listdir", "scandir", "stat", "lstat", "exists", "lexists", "isdir", "isfile", "access"):
+        new = {"listdir": _listdir, "scandir": _scandir, "stat": _stat, "lstat": _lstat, "exists": _exists,
+               "lexists": _lexists, "isdir": _isdir, "isfile": _isfile, "access": _access}[name]
+        swap[id(_orig[name])] = new
+    names = ["glob", "pathlib", "pathlib._local", "pathlib._abc", "pathlib._os"]
+    for mname in names:
+        try:
+            mod = importlib.import_module(mname)
+        except ImportError:
+            continue
+        for owner in [mod] + [v for v in vars(mod).values() if isinstance(v, type) and v.__module__ == mname]:
+            for attr, val in list(vars(owner).items()):
+                fn = val.__func__ if isinstance(val, staticmethod) else val
+                new = swap.get(id(fn))
+                if new is not None:
+                    _cached.append((owner, attr, val))
+                    setattr(owner, attr, staticmethod(new) if isinstance(val, staticmethod) else new)
+
+
+_cached = []
+
+
 def install(board):
     global _vfs
     _vfs = VirtualFS(board)
@@ -345,12 +370,10 @@ def install(board):
     os.system = _system
     for name in ("run", "call", "check_call", "check_output"):
         _wrap_sub(name)
-    # Python 3.13+: glob (and pathlib.Path.glob) copy os.path.lexists into _StringGlobber at import
+    # glob / pathlib (3.13+) keep their own references to these functions (class attributes or
+    # staticmethods set at import): point every such reference at the patched function
     import glob as _glob
-    sg = getattr(_glob, "_StringGlobber", None)
-    if sg is not None and "lexists" in sg.__dict__:
-        _orig["globber_lexists"] = sg.__dict__["lexists"]
-        sg.lexists = staticmethod(_lexists)
+    _rebind_cached(_glob)
     # virtual paths found by glob keep the Pi's "/" separators (Windows joins with "\\")
     _orig["glob"], _orig["iglob"] = _glob.glob, _glob.iglob
 
@@ -389,8 +412,9 @@ def uninstall():
     for name in ("run", "call", "check_call", "check_output"):
         setattr(subprocess, name, _orig["sub_" + name])
     import glob as _glob
-    if "globber_lexists" in _orig:
-        _glob._StringGlobber.lexists = _orig["globber_lexists"]
+    for owner, attr, val in reversed(_cached):
+        setattr(owner, attr, val)
+    _cached.clear()
     if "glob" in _orig:
         _glob.glob, _glob.iglob = _orig["glob"], _orig["iglob"]
     import pathlib

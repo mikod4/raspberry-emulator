@@ -11,10 +11,11 @@ from gpiozero.exc import (PinFixedPull, PinInvalidBounce, PinInvalidFunction, Pi
                           PinInvalidState, PinSetInput)
 from gpiozero.pins.local import LocalPiFactory, LocalPiPin
 
-from .board import get_board
+from .board import get_board, register_event_sink
 
 _events = queue.Queue()
 _thread = None
+register_event_sink(lambda: _events.unfinished_tasks)
 
 
 def _dispatch():
@@ -25,6 +26,8 @@ def _dispatch():
                 pin._call_when_changed(ticks, state)
         except Exception:
             get_board().callback_error("callback thread")
+        finally:
+            _events.task_done()
 
 
 def _ensure_thread():
