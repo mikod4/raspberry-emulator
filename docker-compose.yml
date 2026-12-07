@@ -1,0 +1,17 @@
+# docker compose up  -> runs the weather-station demo; open http://localhost:8765/
+# Run your own program:  docker compose run --rm --service-ports emulator run --os bookworm /work/your_program.py
+services:
+  emulator:
+    build: .
+    image: rpi-lab-emulator:latest
+    ports:
+      - "127.0.0.1:8765:8765"
+    volumes:
+      - ./examples:/work          # your lab programs
+      - rpi-emu-config:/config    # config.toml + RFID card memory survive restarts
+    command: ["run", "/work/weather_station.py"]
+    stdin_open: true
+    tty: true
+
+volumes:
+  rpi-emu-config: {}

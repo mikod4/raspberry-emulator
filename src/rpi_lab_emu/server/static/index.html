@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RPi 4 IoT lab kit - emulator</title>
+<style>
+:root {
+  --bg: #f3f4f6; --panel: #ffffff; --text: #1f2937; --muted: #6b7280; --border: #d1d5db;
+  --accent: #2563eb; --warn: #b45309; --err: #b91c1c; --ok: #15803d;
+  --enclosure: #3a3f47; --board: #e9e4d4; --pcb-blue: #1e3a8a; --pcb-green: #14532d;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) {
+    --bg: #111418; --panel: #1b2027; --text: #e5e7eb; --muted: #9ca3af; --border: #374151;
+    --accent: #60a5fa; --warn: #f59e0b; --err: #f87171; --ok: #4ade80;
+    --enclosure: #262a31; --board: #cfc9b7;
+  }
+}
+:root[data-theme=dark] {
+  --bg: #111418; --panel: #1b2027; --text: #e5e7eb; --muted: #9ca3af; --border: #374151;
+  --accent: #60a5fa; --warn: #f59e0b; --err: #f87171; --ok: #4ade80;
+  --enclosure: #262a31; --board: #cfc9b7;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+header { display: flex; align-items: center; gap: 12px; padding: 8px 16px; border-bottom: 1px solid var(--border); background: var(--panel); }
+header h1 { font-size: 16px; margin: 0; font-weight: 600; }
+header .spacer { flex: 1; }
+#conn { font-size: 12px; padding: 2px 8px; border-radius: 10px; background: var(--err); color: #fff; }
+#conn.ok { background: var(--ok); }
+main { display: grid; grid-template-columns: minmax(520px, 1.15fr) minmax(420px, 1fr); gap: 16px; padding: 16px; }
+@media (max-width: 1100px) { main { grid-template-columns: 1fr; } }
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+button, select, input { font: inherit; color: inherit; }
+button { background: var(--panel); border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input:not([type]), input[type=number], input[type=text], select { background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 2px 6px; }
+input:invalid, input.invalid { border-color: var(--err); outline: 1px solid var(--err); }
+#toasts { position: fixed; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 10; max-width: 420px; }
+.toast { background: var(--err); color: #fff; padding: 8px 12px; border-radius: 6px; box-shadow: 0 2px 8px #0005; font-size: 13px; }
+#module svg { width: 100%; height: auto; display: block; user-select: none; }
+.hint { color: var(--muted); font-size: 12px; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin: -12px -12px 12px; padding: 8px 8px 0; flex-wrap: wrap; }
+.tabs button { border-radius: 6px 6px 0 0; border-bottom: none; }
+.tabs button[aria-selected=true] { background: var(--bg); border-color: var(--accent); font-weight: 600; }
+.tabpanel[hidden] { display: none; }
+table { border-collapse: collapse; width: 100%; }
+#header-table td { padding: 2px 4px; font-size: 12px; white-space: nowrap; }
+#header-table td.num { color: var(--muted); text-align: center; width: 26px; }
+.pin-name { font-family: ui-monospace, Menlo, monospace; font-weight: 600; }
+.lvl { display: inline-block; min-width: 18px; text-align: center; border-radius: 4px; font-family: ui-monospace, monospace; font-weight: 700; }
+.lvl.h { background: #dc2626; color: #fff; }
+.lvl.l { background: #1f2937; color: #fff; }
+.lvl.f { background: #f59e0b; color: #000; }
+.mode { font-size: 11px; color: var(--muted); }
+.fn-power5 { background: #fecaca44; } .fn-power3 { background: #fde68a44; } .fn-gnd { background: #9ca3af33; }
+.fn-i2c { background: #a5b4fc33; } .fn-spi { background: #f0abfc33; } .fn-pwm { background: #86efac33; }
+.fn-gpio { } .fn-id { background: #fca5a555; }
+.row { display: flex; align-items: center; gap: 8px; margin: 6px 0; flex-wrap: wrap; }
+.row label { min-width: 120px; }
+.row input[type=range] { flex: 1; min-width: 120px; }
+fieldset { border: 1px solid var(--border); border-radius: 6px; margin: 0 0 12px; }
+legend { font-weight: 600; padding: 0 4px; }
+#log { height: 260px; overflow: auto; font: 12px/1.35 ui-monospace, Menlo, monospace; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 6px; }
+#log .warning { color: var(--warn); } #log .error { color: var(--err); } #log .debug { color: var(--muted); }
+#log .stdout { color: var(--text); } #log .stderr { color: var(--err); }
+#traffic { height: 160px; overflow: auto; font: 11px ui-monospace, monospace; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 6px; }
+.cardlist .item { display: flex; align-items: center; gap: 6px; padding: 6px; border: 1px solid var(--border); border-radius: 6px; margin: 4px 0; cursor: grab; }
+.cardlist .item.infield { border-color: var(--ok); box-shadow: 0 0 0 2px #22c55e55; }
+.cardlist .uid { font-family: ui-monospace, monospace; font-size: 12px; color: var(--muted); }
+.cardlist .name { flex: 1; }
+#mem { font: 11px ui-monospace, monospace; max-height: 340px; overflow: auto; }
+#mem td { padding: 1px 4px; }
+#mem tr.trailer td { background: #fde68a55; }
+#mem tr.sector td:first-child { border-top: 1px solid var(--border); }
+#mem input { width: 100%; font: 11px ui-monospace, monospace; }
+.badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; min-height: 22px; }
+.badge { font-size: 12px; background: #f59e0b; color: #000; padding: 1px 8px; border-radius: 10px; }
+.badge.err { background: #dc2626; color: #fff; }
+.sr { position: absolute; left: -9999px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Raspberry Pi 4 IoT lab kit <span class="hint">- emulator</span></h1>
+  <span id="conn" role="status">offline</span>
+  <span id="os-badge" class="hint" title="Raspberry Pi OS behaviour (rpi-emu run --os bullseye|bookworm)"></span>
+  <span class="spacer"></span>
+  <span id="header-buttons" style="display:flex;gap:8px"></span>
+  <button id="theme-btn" title="Light / dark / auto">Theme: auto</button>
+  <button id="power-btn" title="Power-cycle the emulated board">Power cycle</button>
+</header>
+<div id="toasts" role="alert" aria-live="assertive"></div>
+<main>
+<section class="card" id="module" aria-label="Peripheral module">
+<svg id="svg" viewBox="0 0 780 540" role="group" aria-label="Top view of the peripheral module">
+  <defs>
+    <radialGradient id="glow"><stop offset="0" stop-color="#93c5fd" stop-opacity="0.95"/><stop offset="1" stop-color="#3b82f6" stop-opacity="0"/></radialGradient>
+    <pattern id="holes" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="none"/><rect x="3.5" y="3.5" width="3" height="3" fill="#8a8574"/></pattern>
+    <filter id="blur"><feGaussianBlur stdDeviation="6"/></filter>
+  </defs>
+  <rect x="5" y="5" width="770" height="530" rx="18" fill="var(--enclosure)"/>
+  <rect x="18" y="18" width="744" height="440" rx="8" fill="var(--board)"/>
+  <rect x="160" y="130" width="400" height="230" fill="url(#holes)" opacity="0.7"/>
+  <rect x="24" y="60" width="34" height="340" rx="3" fill="#9ca3af"/>
+  <g id="ribbon"></g>
+  <rect x="62" y="40" width="80" height="380" rx="4" fill="#1d4ed8"/>
+  <text x="102" y="34" text-anchor="middle" font-size="11" fill="#374151">T-cobbler</text>
+  <g id="cobbler"></g>
+  <rect x="5" y="462" width="770" height="73" fill="#1f2328"/>
+  <text x="740" y="528" text-anchor="end" font-size="9" fill="#9ca3af">front wall</text>
+  <g id="devices"></g>
+</svg>
+<div class="row" id="module-controls"><span class="hint" id="key-hints"></span></div>
+<div class="badges" id="badges" aria-live="polite"></div>
+</section>
+
+<section class="card">
+  <div class="tabs" role="tablist" id="tabs">
+    <button role="tab" aria-selected="true" data-tab="pins">Pins</button>
+  </div>
+  <div class="tabpanel" id="tab-pins" role="tabpanel">
+    <table id="header-table" aria-label="40-pin header"></table>
+    <p class="hint">Level: <span class="lvl h">1</span> high, <span class="lvl l">0</span> low, <span class="lvl f">?</span> floating. Hover a pin for details.</p>
+  </div>
+  <div id="dynamic-tabs"></div>
+  <div class="tabpanel" id="tab-console" role="tabpanel" hidden>
+    <div id="log" aria-live="polite" aria-label="Program output and emulator messages"></div>
+    <div class="row"><label><input type="checkbox" id="sniff"> SPI / I²C traffic sniffer</label><button id="log-clear">Clear</button></div>
+    <div id="traffic" aria-label="Bus traffic"></div>
+  </div>
+  <div class="tabpanel" id="tab-settings" role="tabpanel" hidden>
+    <div id="settings"></div>
+    <p class="hint">Interface switches, the kit composition ([kit] disabled / [[kit.add]]) and device wiring are read at start-up from config.toml (or <code>--set key=value</code>).</p>
+  </div>
+</section>
+</main>
+<script>
+"use strict";
+/* ======================================================================
+   Core of the page. Device-specific drawing and controls live in
+   /widgets/<kind>.js, loaded for the kinds present in the kit. A widget:
+
+   EMU.widget("kind", function (dev, ctx) {
+     // dev: describe() of the device {name, kind, title, gui:{x,y}, pins, params, settings}
+     // ctx.g        SVG group translated to dev.gui.x / dev.gui.y
+     // ctx.el(tag, attrs, parent)   create an SVG element
+     // ctx.send(action, extra)      message to the device's handle()
+     // ctx.panel(tab)               a <fieldset> in the given side tab
+     // ctx.headerButton(text, fn)   a button in the page header
+     // ctx.key(key, down, up)       keyboard shortcut (not while typing)
+     // ctx.every(ms, fn)            periodic timer (cleared when the page rebuilds)
+     // optional destroy() in the returned object releases resources (audio...)
+     return { update(state) {}, frame(bytes) {}, reply(msg) {} };
+   });
+   ====================================================================== */
+const $ = (id) => document.getElementById(id);
+const SVGNS = "http://www.w3.org/2000/svg";
+let ws = null, meta = null;
+const instances = {}, factories = {}, keys = {}, timers = [];
+function send(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
+function el(tag, attrs, parent) { const e = document.createElementNS(SVGNS, tag); for (const k in attrs || {}) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function toast(msg) {
+  const d = document.createElement("div"); d.className = "toast"; d.textContent = msg;
+  $("toasts").appendChild(d); setTimeout(() => d.remove(), 6000);
+}
+window.EMU = { widget(kind, f) { factories[kind] = f; }, el, send, toast };
+
+/* ---------------- tabs ---------------- */
+const tabs = {};
+function addTab(name) {
+  const id = name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  if (tabs[id]) return tabs[id];
+  const b = document.createElement("button"); b.setAttribute("role", "tab"); b.setAttribute("aria-selected", "false"); b.dataset.tab = id; b.textContent = name;
+  $("tabs").appendChild(b);
+  const p = document.createElement("div"); p.className = "tabpanel"; p.id = "tab-" + id; p.setAttribute("role", "tabpanel"); p.hidden = true;
+  $("dynamic-tabs").appendChild(p);
+  b.onclick = () => selectTab(id);
+  return tabs[id] = p;
+}
+function selectTab(id) {
+  document.querySelectorAll("[role=tab]").forEach(x => x.setAttribute("aria-selected", x.dataset.tab === id));
+  document.querySelectorAll(".tabpanel").forEach(p => p.hidden = p.id !== "tab-" + id);
+}
+document.querySelector("[data-tab=pins]").onclick = () => selectTab("pins");
+
+/* ---------------- cobbler / header table ---------------- */
+const cobPins = [];
+for (let p = 1; p <= 40; p++) {
+  const col = (p % 2) ? 0 : 1, row = Math.floor((p - 1) / 2);
+  const c = el("circle", {cx: 86 + col * 32, cy: 56 + row * 18, r: 5, fill: "#cbd5e1"}, $("cobbler"));
+  el("title", {}, c).textContent = "pin " + p;
+  cobPins[p] = c;
+  el("line", {x1: 58, y1: 64 + row * 16.6, x2: 24, y2: 64 + row * 16.6, stroke: "#6b7280", "stroke-width": 0.6}, $("ribbon"));
+}
+function fnClass(name, bcm) {
+  if (name === "5V") return "fn-power5"; if (name === "3V3") return "fn-power3"; if (name === "GND") return "fn-gnd";
+  if (bcm === 0 || bcm === 1) return "fn-id"; if (bcm === 2 || bcm === 3) return "fn-i2c";
+  if ([7,8,9,10,11,16,19,20,21].includes(bcm)) return "fn-spi"; if ([12,13,18].includes(bcm)) return "fn-pwm"; return "fn-gpio";
+}
+const pinCells = {}, physOf = {};
+function buildHeader() {
+  const tb = $("header-table"); tb.innerHTML = "";
+  for (const k in meta.header) if (meta.header[k].startsWith("GPIO")) physOf[parseInt(meta.header[k].slice(4))] = k;
+  for (let p = 1; p <= 40; p += 2) {
+    const tr = document.createElement("tr");
+    for (const q of [p, p + 1]) {
+      const name = meta.header[q], bcm = name.startsWith("GPIO") ? parseInt(name.slice(4)) : null;
+      const cells = [];
+      const mk = (txt, cls) => { const td = document.createElement("td"); td.textContent = txt; if (cls) td.className = cls; cells.push(td); return td; };
+      let lab, m, l;
+      if (q % 2) { lab = mk("", "hint"); m = mk("", "mode"); l = mk(""); mk(name, "pin-name"); mk(q, "num"); }
+      else { mk(q, "num"); mk(name, "pin-name"); l = mk(""); m = mk("", "mode"); lab = mk("", "hint"); }
+      cells.forEach(c => { c.classList.add(fnClass(name, bcm)); tr.appendChild(c); });
+      if (bcm !== null) pinCells[bcm] = {m, l, lab, cells};
+    }
+    tb.appendChild(tr);
+  }
+  [1, 17].forEach(p => cobPins[p].setAttribute("fill", "#fbbf24"));
+  [2, 4].forEach(p => cobPins[p].setAttribute("fill", "#dc2626"));
+  [6, 9, 14, 20, 25, 30, 34, 39].forEach(p => cobPins[p].setAttribute("fill", "#111"));
+}
+function renderPins(pins) {
+  for (const p of pins) {
+    const c = pinCells[p.n]; if (!c) continue;
+    const v = p.floating ? "?" : String(p.level);
+    if (c.l.textContent !== v) c.l.innerHTML = `<span class="lvl ${p.floating ? "f" : p.level ? "h" : "l"}">${v}</span>`;
+    const mode = p.mode + (p.mode === "IN" ? " " + p.pull : "") + (p.pwm ? ` ${p.pwm[0]}Hz ${(p.pwm[1] * 100).toFixed(0)}%` : "");
+    if (c.m.textContent !== mode) c.m.textContent = mode;
+    if (c.lab.textContent !== p.label) c.lab.textContent = p.label;
+    const fn = meta.functions[p.n] || "";
+    const tip = `GPIO${p.n} (${fn}) - ${p.label}\nmode ${p.mode}, level ${p.floating ? "floating" : p.level}, pull ${p.pull}` + (p.owner ? `\nowner ${p.owner}` : "");
+    c.cells.forEach(td => td.title = tip);
+    if (physOf[p.n]) cobPins[physOf[p.n]].setAttribute("fill", p.floating ? "#f59e0b" : p.level ? "#ef4444" : "#334155");
+  }
+}
+
+/* ---------------- settings (global + per device) ---------------- */
+function settingControl(box, key, label, type, value, min, max) {
+  const row = document.createElement("div"); row.className = "row";
+  const id = "set-" + key.replace(/\W/g, "-");
+  let inp;
+  if (type === "bool") { row.innerHTML = `<label><input type="checkbox" id="${id}"> </label>`; inp = row.querySelector("input"); inp.checked = !!value; inp.parentNode.append(label); }
+  else {
+    row.innerHTML = `<label for="${id}"></label>`; row.querySelector("label").textContent = label;
+    if (Array.isArray(type)) {
+      inp = document.createElement("select");
+      type.forEach(o => {
+        const op = document.createElement("option");
+        const [v, text] = Array.isArray(o) ? o : [o, o];          // [value, label] or a plain value
+        op.value = v; op.textContent = text; inp.appendChild(op);
+      });
+    }
+    else {
+      inp = document.createElement("input"); inp.type = "number"; inp.step = type === "int" ? 1 : "any";
+      if (min !== undefined && min !== null) inp.min = min;
+      if (max !== undefined && max !== null) inp.max = max;
+    }
+    inp.id = id; inp.value = value; row.appendChild(inp);
+  }
+  inp.addEventListener("change", () => {
+    if (inp.type === "number" && !inp.checkValidity()) { toast(`${label}: ${inp.validationMessage}`); return; }
+    let v = inp.type === "checkbox" ? inp.checked : inp.value;
+    if (Array.isArray(type)) {
+      const first = Array.isArray(type[0]) ? type[0][0] : type[0];
+      if (typeof first === "number") v = Number(v);
+    }
+    if (type === "int") v = parseInt(v); if (type === "float") v = parseFloat(v);
+    send({type: "config", key, value: v});
+  });
+  box.appendChild(row);
+}
+function buildSettings() {
+  const box = $("settings"); box.innerHTML = "";
+  const fs = document.createElement("fieldset"); fs.innerHTML = "<legend>Board</legend>"; box.appendChild(fs);
+  for (const [key, label, type] of meta.settings) { const [s, k] = key.split("."); settingControl(fs, key, label, type, meta.config[s][k]); }
+  const grid = document.createElement("div"); grid.className = "row"; grid.innerHTML = '<label><input type="checkbox" id="s-grid" checked> Display pixel grid</label>'; fs.appendChild(grid);
+  for (const d of meta.devices) {
+    if (!d.settings.length) continue;
+    const f = document.createElement("fieldset"); f.innerHTML = "<legend></legend>"; f.querySelector("legend").textContent = d.title; box.appendChild(f);
+    for (const [k, label, type, min, max] of d.settings) settingControl(f, d.name + "." + k, label, type, d.params[k], min, max);
+  }
+}
+async function refreshSettings() {
+  try { meta = await (await fetch("/api/meta")).json(); buildSettings(); } catch (e) {}
+}
+window.EMU.pixelGrid = () => !$("s-grid") || $("s-grid").checked;
+
+/* ---------------- widgets ---------------- */
+function loadScript(src) { return new Promise((ok, fail) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = fail; document.head.appendChild(s); }); }
+async function buildDevices() {
+  for (const k in instances) { try { instances[k].destroy && instances[k].destroy(); } catch (e) {} }
+  timers.forEach(clearInterval); timers.length = 0;
+  $("devices").innerHTML = ""; $("header-buttons").innerHTML = ""; $("dynamic-tabs").innerHTML = ""; $("key-hints").textContent = "";
+  document.querySelectorAll("#tabs [data-tab]").forEach(b => { if (b.dataset.tab !== "pins") b.remove(); });
+  for (const k in tabs) delete tabs[k]; for (const k in keys) delete keys[k]; for (const k in instances) delete instances[k];
+  const kinds = [...new Set(meta.devices.map(d => d.kind))];
+  await Promise.all(kinds.filter(k => !factories[k]).map(k => loadScript("/widgets/" + k + ".js").catch(() => console.warn("no widget for", k))));
+  const hints = [];
+  for (const d of meta.devices) {
+    const g = el("g", {transform: `translate(${d.gui.x || 0} ${d.gui.y || 0})`, "data-device": d.name}, $("devices"));
+    const ctx = {
+      g, el, meta,
+      send: (action, extra) => send(Object.assign({type: "device", device: d.name, action}, extra || {})),
+      panel(tab) { const f = document.createElement("fieldset"); const lg = document.createElement("legend"); lg.textContent = d.title; f.appendChild(lg); addTab(tab).appendChild(f); return f; },
+      headerButton(text, fn) { const b = document.createElement("button"); b.textContent = text; b.onclick = () => fn(b); $("header-buttons").appendChild(b); return b; },
+      key(k, down, up, hint) { keys[k.toLowerCase()] = {down, up}; if (hint) hints.push(hint); },
+      every(ms, fn) { timers.push(setInterval(fn, ms)); },
+    };
+    if (factories[d.kind]) instances[d.name] = factories[d.kind](d, ctx) || {};
+    else { el("rect", {x: 0, y: 0, width: 60, height: 30, rx: 4, fill: "#6b7280"}, g); el("text", {x: 30, y: 19, "text-anchor": "middle", "font-size": 9, fill: "#fff"}, g).textContent = d.name; instances[d.name] = {}; }
+  }
+  $("key-hints").textContent = hints.length ? "Keys: " + hints.join(", ") : "";
+  for (const t of ["Console", "Settings"]) { const id = t.toLowerCase(); const b = document.createElement("button"); b.setAttribute("role", "tab"); b.setAttribute("aria-selected", "false"); b.dataset.tab = id; b.textContent = t; b.onclick = () => selectTab(id); $("tabs").appendChild(b); }
+}
+function typing() { const a = document.activeElement; return a && (a.tagName === "INPUT" || a.tagName === "SELECT" || a.tagName === "TEXTAREA"); }
+const heldKeys = new Set();
+document.addEventListener("keydown", (e) => {
+  // Ctrl/Cmd/Alt combinations belong to the browser (Cmd+R reloads), not to the kit
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const id = e.key.toLowerCase(), k = keys[id]; if (!k || typing()) return;
+  e.preventDefault();
+  if (!e.repeat || !k.up) { k.down && k.down(e); if (k.up) heldKeys.add(id); }
+});
+document.addEventListener("keyup", (e) => {
+  const id = e.key.toLowerCase(), k = keys[id]; if (!k) return;
+  if (heldKeys.delete(id) && k.up) k.up(e);
+});
+function releaseHeldKeys() {
+  // a window switch while R/G is held (or Cmd held on macOS) never delivers the keyup
+  for (const id of heldKeys) { const k = keys[id]; if (k && k.up) k.up(); }
+  heldKeys.clear();
+}
+window.addEventListener("blur", releaseHeldKeys);
+document.addEventListener("visibilitychange", () => { if (document.hidden) releaseHeldKeys(); });
+
+/* ---------------- state ---------------- */
+function render(s) {
+  renderPins(s.pins);
+  if (document.activeElement !== $("sniff")) $("sniff").checked = s.sniffer;
+  const badges = [];
+  for (const p of s.pins) if (p.floating && p.mode === "IN" && p.owner) badges.push([`GPIO${p.n} floating - enable the pull-up`, false]);
+  for (const p of s.pins) if ((p.n === 0 || p.n === 1) && p.owner) badges.push([`GPIO${p.n}: Do not connect! (HAT ID EEPROM pins)`, true]);
+  for (const name in s.devices) {
+    const st = s.devices[name]; (st.badges || []).forEach(b => badges.push([b, false]));
+    const inst = instances[name]; if (inst && inst.update) { try { inst.update(st, s); } catch (e) { console.error(name, e); } }
+  }
+  const bd = $("badges"), html = badges.map(([t, e]) => `<span class="badge${e ? " err" : ""}"></span>`).join("");
+  if (bd.dataset.k !== JSON.stringify(badges)) { bd.dataset.k = JSON.stringify(badges); bd.innerHTML = html; [...bd.children].forEach((c, i) => c.textContent = badges[i][0]); }
+  const log = $("log"), stick = log.scrollTop + log.clientHeight >= log.scrollHeight - 4;
+  for (const l of s.log) { const div = document.createElement("div"); div.className = l.source === "stdout" || l.source === "stderr" ? l.source : l.level; div.textContent = (l.source === "emu" ? "[emu] " : "") + l.msg; log.appendChild(div); }
+  while (log.childNodes.length > 1000) log.removeChild(log.firstChild);
+  if (stick) log.scrollTop = log.scrollHeight;
+  const tr = $("traffic");
+  for (const t of s.traffic) { const div = document.createElement("div"); div.textContent = `${t.bus}: ${t.msg}`; tr.appendChild(div); }
+  while (tr.childNodes.length > 500) tr.removeChild(tr.firstChild);
+  if (s.traffic.length) tr.scrollTop = tr.scrollHeight;
+}
+$("sniff").onchange = (e) => send({type: "sniffer", on: e.target.checked});
+$("log-clear").onclick = () => { $("log").innerHTML = ""; $("traffic").innerHTML = ""; };
+$("power-btn").onclick = () => send({type: "power_cycle"});
+const themes = ["auto", "light", "dark"]; let theme = localStorage.getItem("theme") || "auto";
+function applyTheme() { if (theme === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.dataset.theme = theme; $("theme-btn").textContent = "Theme: " + theme; }
+$("theme-btn").onclick = () => { theme = themes[(themes.indexOf(theme) + 1) % 3]; localStorage.setItem("theme", theme); applyTheme(); }; applyTheme();
+
+/* ---------------- connection ---------------- */
+let built = "";
+async function connect() {
+  try { meta = await (await fetch("/api/meta")).json(); } catch (e) { setTimeout(connect, 1000); return; }
+  const sig = JSON.stringify(meta.devices.map(d => [d.name, d.kind, d.gui]));
+  if (sig !== built) { built = sig; buildHeader(); await buildDevices(); }
+  buildSettings();                                   // a new server may have other settings
+  const osNames = {lenient: "emulator default (lenient)", bullseye: "Raspberry Pi OS 11 Bullseye", bookworm: "Raspberry Pi OS 12 Bookworm"};
+  $("os-badge").textContent = "OS: " + (osNames[meta.os.profile] || meta.os.profile) + (meta.os.root ? " · sudo" : "");
+  ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
+  ws.binaryType = "arraybuffer";
+  ws.onopen = () => {
+    $("conn").textContent = "connected"; $("conn").className = "ok";
+    $("log").innerHTML = ""; $("traffic").innerHTML = "";    // the server replays its log on connect
+  };
+  ws.onclose = () => { $("conn").textContent = "offline"; $("conn").className = ""; setTimeout(connect, 1000); };
+  ws.onmessage = (ev) => {
+    if (typeof ev.data !== "string") {
+      const u = new Uint8Array(ev.data), n = u[0], name = new TextDecoder().decode(u.subarray(1, 1 + n));
+      const inst = instances[name]; if (inst && inst.frame) inst.frame(u.subarray(1 + n)); return;
+    }
+    const m = JSON.parse(ev.data);
+    if (m.type === "state") render(m);
+    else if (m.type === "reply") { const inst = instances[m.device]; if (inst && inst.reply) inst.reply(m); }
+    else if (m.type === "error") {
+      const d = document.createElement("div"); d.className = "error"; d.textContent = "[gui] " + m.msg; $("log").appendChild(d);
+      toast(m.msg);
+      const inst = instances[m.device]; if (inst && inst.error) inst.error(m);
+      if (m.config) refreshSettings();
+    }
+  };
+}
+connect();
+</script>
+</body>
+</html>

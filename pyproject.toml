@@ -1,0 +1,52 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rpi-lab-emulator"
+version = "0.1.0"
+description = "Desktop emulator of the Raspberry Pi 4B IoT laboratory kit (PWr, Podstawy Internetu Rzeczy)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Mikołaj Domaradzki" }]
+classifiers = ["License :: OSI Approved :: MIT License", "Programming Language :: Python :: 3"]
+dependencies = [
+  "numpy",
+  "Pillow",
+  "aiohttp>=3.8",
+  "gpiozero>=2.0",
+  "tomli>=1.1; python_version<'3.11'",
+]
+
+[project.urls]
+# adjust if the GitHub repository gets another name
+Homepage = "https://github.com/mikod4/rpi-lab-emulator"
+Issues = "https://github.com/mikod4/rpi-lab-emulator/issues"
+Changelog = "https://github.com/mikod4/rpi-lab-emulator/blob/main/CHANGELOG.md"
+
+[project.optional-dependencies]
+# Real, unmodified third-party device libraries that run on top of the shims.
+# Install them with --no-deps (see README): their own dependencies are RPi.GPIO,
+# spidev, smbus2 and Blinka, which the emulator replaces.
+labs = [
+  "mfrc522", "pi-rc522", "RPi.bme280", "pytz", "adafruit-circuitpython-bme280",
+  "adafruit-circuitpython-busdevice", "adafruit-circuitpython-typing",
+  "luma.oled", "luma.core", "w1thermsensor", "typing_extensions", "deprecated", "wrapt", "cbor2",
+]
+test = ["pytest"]
+
+[project.scripts]
+rpi-emu = "rpi_lab_emu.cli:main"
+
+[project.entry-points.gpiozero_pin_factories]
+emulator = "rpi_lab_emu.gpiozero_factory:EmulatorFactory"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+rpi_lab_emu = ["server/static/*", "server/static/widgets/*.js", "shims/**/*.py", "shims/*.py", "shims/**/*.txt"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

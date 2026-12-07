@@ -1,0 +1,19 @@
+# Real, unmodified third-party device libraries used by lab programs. They run on top
+# of the emulator's shims. Install with:  pip install --no-deps -r requirements-labs.txt
+# (--no-deps: their own dependencies RPi.GPIO / spidev / smbus2 / Blinka are replaced by the shims)
+mfrc522==0.0.7
+pi-rc522==2.3.0
+RPi.bme280==0.2.4
+pytz
+adafruit-circuitpython-bme280==2.6.32
+adafruit-circuitpython-busdevice==5.2.17
+adafruit-circuitpython-typing==1.13.0
+adafruit-circuitpython-requests
+adafruit-circuitpython-connectionmanager
+typing_extensions
+luma.core==2.6.0
+luma.oled==3.16.0
+cbor2
+deprecated
+wrapt
+w1thermsensor==2.3.0
