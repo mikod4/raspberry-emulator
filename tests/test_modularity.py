@@ -170,9 +170,9 @@ def test_gui_endpoints_follow_the_kit(tmp_path):
     b = make_board(tmp_path, ['kit.disabled=["buzzer", "strip"]'] +
                    kit('{kind="button", name="blue", pin=22, gui={x=610, y=498}}'))
     url = start_server(b, "127.0.0.1", 8900)
-    meta = json.loads(urllib.request.urlopen(url + "api/meta").read())
+    meta = json.loads(urllib.request.urlopen(url + "api/meta", timeout=15).read())
     names = [d["name"] for d in meta["devices"]]
     assert "buzzer" not in names and "strip" not in names and "blue" in names
     for kind in {d["kind"] for d in meta["devices"]}:
-        assert urllib.request.urlopen(url + f"widgets/{kind}.js").status == 200
-    assert urllib.request.urlopen(url + "api/device/oled.png").headers["Content-Type"] == "image/png"
+        assert urllib.request.urlopen(url + f"widgets/{kind}.js", timeout=15).status == 200
+    assert urllib.request.urlopen(url + "api/device/oled.png", timeout=15).headers["Content-Type"] == "image/png"

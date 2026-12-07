@@ -60,7 +60,7 @@ def test_websocket_refuses_other_sites(tmp_path):                      # 3 13
 
     async def probe():
         out = {}
-        async with aiohttp.ClientSession() as s:
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15)) as s:
             for origin in ("http://evil.example", f"http://127.0.0.1:{port}"):
                 try:
                     async with s.ws_connect(f"http://127.0.0.1:{port}/ws", headers={"Origin": origin}):

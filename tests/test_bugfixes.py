@@ -247,9 +247,9 @@ def test_board_close_stops_threads(tmp_path):                        # 22
 
 def test_cli_errors(tmp_path):                                       # 24
     cli = [sys.executable, "-m", "rpi_lab_emu.cli"]
-    r = subprocess.run(cli + ["--no-gui", "run", str(tmp_path / "missing.py")], capture_output=True, text=True)
+    r = subprocess.run(cli + ["--no-gui", "run", str(tmp_path / "missing.py")], capture_output=True, text=True, timeout=120)
     assert r.returncode == 2 and "can't open file" in r.stderr
-    r = subprocess.run(cli + ["gui", "--sudo", "--help"], capture_output=True, text=True)
+    r = subprocess.run(cli + ["gui", "--sudo", "--help"], capture_output=True, text=True, timeout=120)
     assert r.returncode == 0
-    r = subprocess.run(cli + ["--set", "os.python=3.9", "pinout"], capture_output=True, text=True)
+    r = subprocess.run(cli + ["--set", "os.python=3.9", "pinout"], capture_output=True, text=True, timeout=120)
     assert r.returncode == 2 and "configuration error" in r.stderr and "Traceback" not in r.stderr

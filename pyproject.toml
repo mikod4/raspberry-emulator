@@ -49,3 +49,5 @@ rpi_lab_emu = ["server/static/*", "server/static/widgets/*.js", "shims/**/*.py",
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# a test running longer than this prints every thread's stack (finds hangs in CI logs)
+faulthandler_timeout = 120

@@ -110,7 +110,7 @@ def test_unknown_os_profile(tmp_path):
 
 def test_cli_os_option_everywhere(tmp_path):
     ex = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "examples", "blink_leds.py")
-    run = lambda *a: subprocess.run([sys.executable, "-m", "rpi_lab_emu.cli", *a], capture_output=True, text=True)
+    run = lambda *a: subprocess.run([sys.executable, "-m", "rpi_lab_emu.cli", *a], capture_output=True, text=True, timeout=120)
     r = run("check", "--os", "bullseye", "--json", "--timeout", "1", ex)
     assert json.loads(r.stdout)["profile"] == "bullseye"
     r = run("--os", "bookworm", "check", "--json", "--timeout", "1", ex)

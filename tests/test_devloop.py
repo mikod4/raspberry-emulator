@@ -46,7 +46,7 @@ def test_gcc_format_and_path_map(tmp_path):
     p = tmp_path / "bad.py"
     p.write_text("import RPi.GPIO as GPIO\nGPIO.setmode(GPIO.BCM)\nGPIO.setup(5, GPIO.IN)\n")
     r = subprocess.run([sys.executable, "-m", "rpi_lab_emu.cli", "check", "--format", "gcc", "--timeout", "1",
-                        str(p)], capture_output=True, text=True)
+                        str(p)], capture_output=True, text=True, timeout=120)
     lines = [l for l in r.stdout.splitlines() if l.strip()]
     pat = re.compile(r"^(.*?):(\d+):(\d+): (error|warning|info): (.*)$")
     assert lines and all(pat.match(l) for l in lines)

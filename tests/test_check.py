@@ -178,9 +178,9 @@ def test_cli_exit_codes(tmp_path):
     import sys
     bad = write(tmp_path, "bad.py", "import RPi.GPIO as GPIO\nGPIO.input(5)\n")
     p = subprocess.run([sys.executable, "-m", "rpi_lab_emu.cli", "check", "--timeout", "1", bad],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, timeout=120)
     assert p.returncode == 1 and "Please set pin numbering mode" in p.stdout
     p = subprocess.run([sys.executable, "-m", "rpi_lab_emu.cli", "check", "--json", "--timeout", "1",
-                        os.path.join(ROOT, "examples", "blink_leds.py")], capture_output=True, text=True)
+                        os.path.join(ROOT, "examples", "blink_leds.py")], capture_output=True, text=True, timeout=120)
     import json
     assert p.returncode == 0 and json.loads(p.stdout)["profile"] == "lenient"
