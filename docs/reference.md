@@ -32,7 +32,7 @@ docker compose up
 
 ### With pip / pipx
 
-Python ≥ 3.10.
+Python ≥ 3.11.
 
 ```bash
 pip install -e .                                    # or: pipx install .

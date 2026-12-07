@@ -18,3 +18,4 @@ Emulator of the Raspberry Pi 4B IoT lab kit (Politechnika Wrocławska, *Podstawy
   completion); `rpi-emu run --watch`.
 - **Modular kit:** devices can be removed, added or rewired in `config.toml`; new device types are plug-ins.
 - **Docker image and docker-compose demo.**
+- Requires Python 3.11+ on the computer running the emulator (lab programs may still target the Pi's Python 3.9 / 3.11 via `--os`).

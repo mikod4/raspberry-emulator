@@ -14,7 +14,7 @@ RFID cards on the reader.
   pull-ups, busy loops, programs that ignore Ctrl-C, and differences between Raspberry Pi OS **Bullseye** and
   **Bookworm**.
 - **VS Code:** checks appear in the Problems panel, the program restarts on save, and the debugger works.
-- Runs on macOS, Linux and Windows (Python 3.10+), or in Docker.
+- Runs on macOS, Linux and Windows (Python 3.11+), or in Docker.
 
 ## Install
 

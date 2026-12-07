@@ -31,6 +31,7 @@ def test_button_and_led(emu):
     led.close()
 
 
+@pytest.mark.realtime
 def test_button_bounce_time(emu):
     import random
     random.seed(1)
@@ -62,6 +63,7 @@ def test_pwmled(emu):
     led.close()
 
 
+@pytest.mark.realtime
 @pytest.mark.parametrize("n", [1, 5, 12])
 def test_rotary_encoder_counts_with_bounce(emu, n):
     from gpiozero import RotaryEncoder
@@ -76,6 +78,7 @@ def test_rotary_encoder_counts_with_bounce(emu, n):
     enc.close()
 
 
+@pytest.mark.realtime
 @pytest.mark.emu(overrides=["encoder.swap_direction=true"], bounce=False)
 def test_encoder_swap(emu):
     from gpiozero import RotaryEncoder

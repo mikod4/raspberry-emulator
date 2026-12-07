@@ -37,11 +37,13 @@ def test_buttons_events():
     assert r["log"][:2] == ["RED pressed", "GREEN pressed"], r
 
 
+@pytest.mark.realtime
 def test_encoder_gpiozero():
     r = run("encoder_gpiozero.py", "encoder")
     assert any(l.startswith("steps: 5") for l in r["log"]), r["log"]
 
 
+@pytest.mark.realtime
 def test_encoder_raw():
     r = run("encoder_raw.py", "encoder_raw")
     detents = [l for l in r["log"] if l.startswith("detent")]

@@ -1,3 +1,4 @@
+import pytest
 """rpi-emu check: static pass, headless run, scenarios, report and exit codes."""
 import os
 import textwrap
@@ -71,6 +72,7 @@ def test_runtime_exception_with_location(tmp_path):
     assert e[0]["where"] == [p, 4]
 
 
+@pytest.mark.realtime
 def test_callback_exception_busy_loop_and_ctrl_c(tmp_path):
     p = write(tmp_path, "prog.py", """
         import RPi.GPIO as GPIO

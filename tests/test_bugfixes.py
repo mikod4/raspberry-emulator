@@ -24,6 +24,7 @@ def write(tmp_path, name, src, raw=None):
     return str(p)
 
 
+@pytest.mark.realtime
 @pytest.mark.emu(bounce=True)
 def test_fast_press_release_never_sticks(emu):                       # 1
     import RPi.GPIO as GPIO

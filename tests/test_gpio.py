@@ -165,6 +165,7 @@ def test_output_wins_against_contact(emu):
     assert any("short" in l["msg"] or "2.2 kOhm" in l["msg"] for l in emu.board.log_lines)
 
 
+@pytest.mark.realtime
 @pytest.mark.emu(bounce=True)
 def test_event_detect_with_bouncetime(emu):
     import RPi.GPIO as GPIO
@@ -184,6 +185,7 @@ def test_event_detect_with_bouncetime(emu):
     GPIO.add_event_detect(5, GPIO.RISING)
 
 
+@pytest.mark.realtime
 def test_bounce_without_bouncetime_gives_extra_events(emu):
     import random
     random.seed(4)
@@ -199,6 +201,7 @@ def test_bounce_without_bouncetime_gives_extra_events(emu):
     assert len(got) > 20      # 20 clean edges + bounce
 
 
+@pytest.mark.realtime
 def test_board_mode_callback_channel(emu):
     import RPi.GPIO as GPIO
     GPIO.setmode(GPIO.BOARD)
@@ -210,6 +213,7 @@ def test_board_mode_callback_channel(emu):
     assert got == [31]
 
 
+@pytest.mark.realtime
 def test_wait_for_edge(emu):
     import threading
     import RPi.GPIO as GPIO

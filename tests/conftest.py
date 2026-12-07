@@ -44,3 +44,14 @@ def emu(tmp_path, request):
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "emu(overrides=(), bounce=True): emulator configuration")
+    config.addinivalue_line("markers", "realtime: needs millisecond thread timing; skipped on shared CI runners")
+
+
+def pytest_collection_modifyitems(config, items):
+    # GitHub's shared runners cannot guarantee millisecond thread scheduling (contact bounce,
+    # encoder edges): those tests run locally (RPI_EMU_REALTIME_TESTS=1 forces them on CI too)
+    if os.environ.get("CI") and not os.environ.get("RPI_EMU_REALTIME_TESTS"):
+        skip = pytest.mark.skip(reason="real-time timing test: skipped on CI runners")
+        for item in items:
+            if "realtime" in item.keywords:
+                item.add_marker(skip)

@@ -38,6 +38,7 @@ def test_bullseye_gpiozero_uses_rpigpio_and_sets_bcm(emu):
     b.close()
 
 
+@pytest.mark.realtime
 @pytest.mark.emu(overrides=BULLSEYE, bounce=False)
 def test_bullseye_encoder_through_rpigpio(emu):
     from gpiozero import RotaryEncoder

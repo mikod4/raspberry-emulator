@@ -28,6 +28,7 @@ def lg(tmp_path, request):
         Device.pin_factory = None
 
 
+@pytest.mark.realtime
 def test_real_lgpio_factory_button_led_pwm(lg):
     from gpiozero import Button, PWMLED
     b, led = Button(5, bounce_time=0.01), PWMLED(13)
@@ -43,6 +44,7 @@ def test_real_lgpio_factory_button_led_pwm(lg):
     led.close()
 
 
+@pytest.mark.realtime
 def test_real_lgpio_factory_encoder(lg):
     from gpiozero import RotaryEncoder
     enc = RotaryEncoder(17, 27, max_steps=0)

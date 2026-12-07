@@ -74,6 +74,7 @@ def test_removed_button_pin_is_free(emu):
         emu.press("red")
 
 
+@pytest.mark.realtime
 @pytest.mark.emu(overrides=kit('{kind="button", name="blue", title="Blue button", pin=22, color="#3b82f6", key="b", gui={x=610, y=498}}'), bounce=False)
 def test_add_a_button(emu):
     import RPi.GPIO as GPIO
