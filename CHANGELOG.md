@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 – first public version
+## 1.0.0 – first public release
 
 Emulator of the Raspberry Pi 4B IoT lab kit (Politechnika Wrocławska, *Podstawy Internetu Rzeczy*).
 
